@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Film, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { createMovie, deleteMovie, listMovies, updateMovie } from "@/lib/api";
 import {
@@ -27,7 +26,6 @@ export function MovieCatalogClient({
   initialParams,
   initialError = null,
 }: MovieCatalogClientProps) {
-  const router = useRouter();
   const [data, setData] = useState<PaginatedMovies>(initialData);
   const [searchInput, setSearchInput] = useState(initialParams.q || "");
   const [debouncedQuery, setDebouncedQuery] = useState(initialParams.q || "");
@@ -49,15 +47,17 @@ export function MovieCatalogClient({
   const isFirstRender = useRef(true);
 
   useEffect(() => {
+    if (searchInput === debouncedQuery) return;
     const timer = setTimeout(() => {
       setDebouncedQuery(searchInput);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, debouncedQuery]);
 
   const syncUrlParams = useCallback(
     (qVal: string, genreVal: string, sortField: string, order: string, pageNum: number) => {
+      if (typeof window === "undefined") return;
       const params = new URLSearchParams();
       if (qVal.trim()) params.set("q", qVal.trim());
       if (genreVal.trim()) params.set("genre", genreVal.trim());
@@ -65,9 +65,9 @@ export function MovieCatalogClient({
       if (order !== "asc") params.set("sort_order", order);
       if (pageNum > 1) params.set("page", String(pageNum));
       const qs = params.toString();
-      router.replace(qs ? `/?${qs}` : "/", { scroll: false });
+      window.history.replaceState(null, "", qs ? `/?${qs}` : "/");
     },
-    [router]
+    []
   );
 
   const fetchCatalog = useCallback(async () => {
