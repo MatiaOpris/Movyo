@@ -171,3 +171,26 @@ def test_security_oversized_body_xss_and_nosql_payloads():
         nosql_res = client.get('/api/movies?q={"$ne":""}&genre=$where')
         assert nosql_res.status_code == 200
         assert nosql_res.json()["total"] == 0
+
+
+def test_mongo_fallback_behavior(monkeypatch):
+    from src.api.dependencies import AppContainer
+    from src.domain.exceptions import RepositoryError
+    from src.repository.mongo_repository import MovieMongoRepository
+
+    def _fail_from_uri(*_args, **_kwargs):
+        raise RepositoryError("Simulated connection refused")
+
+    monkeypatch.setattr(MovieMongoRepository, "from_uri", staticmethod(_fail_from_uri))
+    monkeypatch.setenv("MONGODB_URI", "mongodb://localhost:27017")
+    monkeypatch.setenv("MOVYO_ALLOW_MEMORY_FALLBACK", "true")
+
+    c = AppContainer()
+    service = c.initialize()
+    assert c.backend_name == "inmemory"
+    assert len(service.get_movies()) == 10
+
+    monkeypatch.setenv("MOVYO_ALLOW_MEMORY_FALLBACK", "false")
+    c2 = AppContainer()
+    with pytest.raises(RepositoryError):
+        c2.initialize()

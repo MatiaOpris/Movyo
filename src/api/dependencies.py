@@ -1,10 +1,12 @@
 """Dependency injection and database lifecycle management for FastAPI."""
 
+import logging
 import os
 from typing import Optional
 from pymongo import MongoClient
 
 from src.config import seed_movies_if_empty
+from src.domain.exceptions import RepositoryError
 from src.repository import (
     ClientMemoryRepository,
     MovieMemoryRepository,
@@ -12,6 +14,8 @@ from src.repository import (
     RentalMemoryRepository,
 )
 from src.services import MovieRentalService, UndoRedoService
+
+logger = logging.getLogger("movyo.api")
 
 
 class AppContainer:
@@ -30,15 +34,26 @@ class AppContainer:
 
         mongodb_uri = os.getenv("MONGODB_URI", "").strip()
         mongodb_db = os.getenv("MONGODB_DB_NAME", "movyo").strip() or "movyo"
+        allow_fallback = os.getenv("MOVYO_ALLOW_MEMORY_FALLBACK", "true").lower() == "true"
         undo_redo = UndoRedoService()
 
         if mongodb_uri:
-            movie_repo, client = MovieMongoRepository.from_uri(
-                uri=mongodb_uri,
-                db_name=mongodb_db,
-            )
-            self.mongo_client = client
-            self.backend_name = "mongodb"
+            try:
+                movie_repo, client = MovieMongoRepository.from_uri(
+                    uri=mongodb_uri,
+                    db_name=mongodb_db,
+                )
+                self.mongo_client = client
+                self.backend_name = "mongodb"
+            except RepositoryError as exc:
+                if not allow_fallback:
+                    raise
+                logger.warning(
+                    "Could not connect to MongoDB (%s). Falling back to in-memory repository.",
+                    exc,
+                )
+                movie_repo = MovieMemoryRepository()
+                self.backend_name = "inmemory"
         else:
             movie_repo = MovieMemoryRepository()
             self.backend_name = "inmemory"
