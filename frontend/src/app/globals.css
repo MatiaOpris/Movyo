@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #090b10;
+  --bg-surface: #121620;
+  --bg-elevated: #181d2a;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+}
+
+body {
+  background: radial-gradient(circle at top, #171c2b 0%, #090b10 55%);
+  color: #f4f4f5;
+  min-height: 100vh;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
