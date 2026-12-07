@@ -14,15 +14,24 @@ _STATE_CHANGING_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
 _BODY_METHODS = {"POST", "PATCH", "PUT"}
 
 
+_DEFAULT_DEV_ORIGINS = [
+    f"http://{host}:{port}"
+    for port in range(3000, 3006)
+    for host in ("localhost", "127.0.0.1")
+]
+
+
 def get_allowed_origins() -> List[str]:
     """Load explicit allowed CORS/Origin values from ALLOWED_ORIGINS env var."""
-    raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+    raw = os.getenv("ALLOWED_ORIGINS", "").strip()
+    if not raw:
+        return list(_DEFAULT_DEV_ORIGINS)
     origins = [
         origin.strip().rstrip("/")
         for origin in raw.split(",")
         if origin.strip() and origin.strip() != "*"
     ]
-    return origins or ["http://localhost:3000"]
+    return origins or list(_DEFAULT_DEV_ORIGINS)
 
 
 class SlidingWindowRateLimiter:
