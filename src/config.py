@@ -15,6 +15,7 @@ from src.repository import (
     ClientTextFileRepository,
     MovieBinaryFileRepository,
     MovieMemoryRepository,
+    MovieMongoRepository,
     MovieTextFileRepository,
     RentalBinaryFileRepository,
     RentalMemoryRepository,
@@ -31,9 +32,11 @@ class RepositorySettings:
     movies_path: str = ""
     clients_path: str = ""
     rentals_path: str = ""
+    mongodb_uri: str = ""
+    mongodb_db_name: str = "movyo"
 
 
-SUPPORTED_BACKENDS = {"inmemory", "textfiles", "binaryfiles"}
+SUPPORTED_BACKENDS = {"inmemory", "textfiles", "binaryfiles", "mongo", "mongodb"}
 
 
 def load_settings(settings_path: str = "settings.properties") -> RepositorySettings:
@@ -87,6 +90,14 @@ def create_repositories(
             ClientBinaryFileRepository(settings.clients_path or "data/clients.bin"),
             RentalBinaryFileRepository(settings.rentals_path or "data/rentals.bin"),
         )
+
+    if backend in {"mongo", "mongodb"}:
+        uri = settings.mongodb_uri or os.getenv("MONGODB_URI", "")
+        if not uri:
+            raise ConfigurationError("MONGODB_URI must be set when using the MongoDB backend.")
+        db_name = settings.mongodb_db_name or os.getenv("MONGODB_DB_NAME", "movyo")
+        movie_repo, _ = MovieMongoRepository.from_uri(uri=uri, db_name=db_name)
+        return movie_repo, ClientMemoryRepository(), RentalMemoryRepository()
 
     raise ConfigurationError(f"Unsupported repository backend: {backend!r}")
 

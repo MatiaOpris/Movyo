@@ -16,6 +16,7 @@ from src.repository.movie_repository import (
     MovieMemoryRepository,
     MovieTextFileRepository,
 )
+from src.repository.mongo_repository import MovieMongoRepository
 from src.repository.rental_repository import (
     RentalBinaryFileRepository,
     RentalMemoryRepository,
@@ -30,6 +31,7 @@ __all__ = [
     "MovieMemoryRepository",
     "MovieTextFileRepository",
     "MovieBinaryFileRepository",
+    "MovieMongoRepository",
     "ClientMemoryRepository",
     "ClientTextFileRepository",
     "ClientBinaryFileRepository",
