@@ -189,7 +189,14 @@ class MovieMongoRepository(AbstractRepository[Movie]):
             )
             items = [self._doc_to_movie(doc) for doc in cursor]
             raw_genres = self._collection.distinct("genre")
-            genres = sorted({str(g).strip() for g in raw_genres if str(g).strip()})
+            genres = sorted(
+                {
+                    part.strip()
+                    for g in raw_genres
+                    for part in str(g).split(",")
+                    if part.strip()
+                }
+            )
             return items, total, genres
         except PyMongoError as exc:
             raise RepositoryError("Database error while querying paginated movies.") from exc

@@ -192,7 +192,14 @@ class MovieRentalService:
         total = len(items)
         start = max(0, (page - 1) * page_size)
         paged = items[start : start + page_size]
-        genres = sorted({m.genre for m in self._movies.get_all() if m.genre})
+        genres = sorted(
+            {
+                part.strip()
+                for m in self._movies.get_all()
+                for part in m.genre.split(",")
+                if part.strip()
+            }
+        )
         return paged, total, genres
 
     # --- Rental operations ---
