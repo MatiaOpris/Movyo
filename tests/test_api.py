@@ -108,14 +108,14 @@ def test_validation_malformed_json_and_invalid_ids():
 
 def test_security_cors_origin_content_type_body_limit_and_rate_limit():
     with _make_client(max_requests=5, enforce_origin=True) as client:
-        # Allowed origin succeeds
+        # Allowed origin (including Next.js fallback port 3004) succeeds
         ok_res = client.post(
             "/api/movies",
             json={"title": "Matrix", "description": "Simulation", "genre": "Sci-Fi"},
-            headers={"Origin": "http://localhost:3000"},
+            headers={"Origin": "http://localhost:3004"},
         )
         assert ok_res.status_code == 201
-        assert ok_res.headers.get("access-control-allow-origin") == "http://localhost:3000"
+        assert ok_res.headers.get("access-control-allow-origin") == "http://localhost:3004"
         assert ok_res.headers.get("x-content-type-options") == "nosniff"
         assert ok_res.headers.get("x-frame-options") == "DENY"
 
